@@ -4,12 +4,14 @@ $robotExe = Join-Path $PSScriptRoot '.venv\Scripts\robot.exe'
 $pandocExe = Join-Path $PSScriptRoot '.venv\Scripts\pandoc.exe'
 $resultsDir = Join-Path $PSScriptRoot 'results'
 $reportDir = Join-Path $resultsDir 'robot-reports'
+$returnSuite = 'book-return.robot'
 $suites = @(
     'book-borrow.robot'
     'transform-book.robot'
     'pdf-to-text.robot'
     'text-to-epub.robot'
     'send-to-kindle.robot'
+    $returnSuite
 )
 
 if (-not (Test-Path -LiteralPath $robotExe -PathType Leaf)) {
@@ -44,10 +46,16 @@ if ([string]::IsNullOrWhiteSpace($env:PLAYWRIGHT_BROWSERS_PATH)) {
     $env:PLAYWRIGHT_BROWSERS_PATH = '0'
 }
 $runResults = @()
+$firstFailure = 0
 
 Push-Location $PSScriptRoot
 try {
     foreach ($suite in $suites) {
+        if ($suite -eq $returnSuite -and $firstFailure -ne 0) {
+            Write-Host "Skipping $suite because an earlier suite failed."
+            break
+        }
+
         $suiteName = [IO.Path]::GetFileNameWithoutExtension($suite)
         $reportFile = Join-Path $reportDir "$suiteName-report.html"
         $stopwatch = [Diagnostics.Stopwatch]::StartNew()
@@ -62,6 +70,9 @@ try {
             --variable 'HEADLESS:True' `
             $suite
         $exitCode = $LASTEXITCODE
+        if ($exitCode -ne 0 -and $firstFailure -eq 0) {
+            $firstFailure = $exitCode
+        }
 
         $stopwatch.Stop()
         $status = if ($exitCode -eq 0) { 'PASS' } else { 'FAIL' }
@@ -83,10 +94,10 @@ finally {
 
 Write-Host "`nRun summary:"
 $runResults | Format-Table Suite, Status, ExitCode, Duration -AutoSize
-$failedResults = @($runResults | Where-Object { $_.ExitCode -ne 0 })
-if ($failedResults.Count -gt 0) {
-    Write-Host "All Robot tasks were attempted; $($failedResults.Count) suite(s) failed."
-    exit $failedResults[0].ExitCode
+if ($firstFailure -ne 0) {
+    $failedResults = @($runResults | Where-Object { $_.ExitCode -ne 0 })
+    Write-Host "$($failedResults.Count) Robot suite(s) failed."
+    exit $firstFailure
 }
 
 Write-Host "All Robot tasks completed successfully."

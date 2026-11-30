@@ -5,12 +5,14 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly ROBOT="$SCRIPT_DIR/.venv/bin/robot"
 readonly PANDOC="$SCRIPT_DIR/.venv/bin/pandoc"
 readonly REPORT_DIR="$SCRIPT_DIR/results/robot-reports"
+readonly RETURN_SUITE=book-return.robot
 readonly SUITES=(
     book-borrow.robot
     transform-book.robot
     pdf-to-text.robot
     text-to-epub.robot
     send-to-kindle.robot
+    "$RETURN_SUITE"
 )
 
 fail() {
@@ -37,6 +39,11 @@ first_failure=0
 
 cd "$SCRIPT_DIR"
 for suite in "${SUITES[@]}"; do
+    if [[ "$suite" == "$RETURN_SUITE" ]] && (( first_failure != 0 )); then
+        echo "Skipping $suite because an earlier suite failed."
+        break
+    fi
+
     suite_name="${suite%.robot}"
     echo
     echo "=== Running $suite ==="
@@ -71,13 +78,13 @@ done
 
 echo
 echo "Run summary:"
-for index in "${!SUITES[@]}"; do
+for index in "${!statuses[@]}"; do
     printf '  %-28s %-4s exit=%-3s duration=%ss\n' \
         "${SUITES[$index]}" "${statuses[$index]}" "${exit_codes[$index]}" "${durations[$index]}"
 done
 
 if (( first_failure != 0 )); then
-    echo "All Robot tasks were attempted; one or more suites failed." >&2
+    echo "One or more Robot suites failed." >&2
     exit "$first_failure"
 fi
 
