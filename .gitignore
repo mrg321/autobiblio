@@ -2,6 +2,7 @@
 results/
 playwright-log.txt
 credentials.resource
+client_secret_*.json
 downloads/
 PIPE
 vendor/lcpdedrm-cli/lcpdedrm.py

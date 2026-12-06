@@ -4,17 +4,21 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-readonly PYTHON_VERSION="3.14"
+readonly MINIMUM_PYTHON_VERSION="3.14"
 readonly PANDOC_VERSION="3.9.0.2"
 readonly VENV_DIR="$SCRIPT_DIR/.venv"
 readonly PYTHON="$VENV_DIR/bin/python"
 readonly PANDOC="$VENV_DIR/bin/pandoc"
 
 python_cmd=""
-for candidate in python3.14 python3; do
+python_candidates=(python3)
+while IFS= read -r candidate; do
+    [[ "$candidate" == "python3" ]] || python_candidates+=("$candidate")
+done < <(compgen -c | grep -E '^python3\.[0-9]+$' | sort -Vr | uniq)
+
+for candidate in "${python_candidates[@]}"; do
     if command -v "$candidate" >/dev/null 2>&1; then
-        detected_version="$($candidate -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-        if [[ "$detected_version" == "$PYTHON_VERSION" ]]; then
+        if "$candidate" -c 'import sys; minimum = tuple(map(int, sys.argv[1].split("."))); raise SystemExit(sys.version_info[:2] < minimum)' "$MINIMUM_PYTHON_VERSION" >/dev/null 2>&1; then
             python_cmd="$candidate"
             break
         fi
@@ -22,7 +26,7 @@ for candidate in python3.14 python3; do
 done
 
 if [[ -z "$python_cmd" ]]; then
-    echo "Python $PYTHON_VERSION is required (python3.14 or python3 on PATH)." >&2
+    echo "Python $MINIMUM_PYTHON_VERSION or newer is required (python3 or a versioned python3 executable on PATH)." >&2
     exit 1
 fi
 

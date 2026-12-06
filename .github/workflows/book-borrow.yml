@@ -25,6 +25,8 @@ jobs:
           KINDLE_SENDER: ${{ secrets.KINDLE_SENDER }}
           KINDLE_APP_PASSWORD: ${{ secrets.KINDLE_APP_PASSWORD }}
           KINDLE_TARGET_EMAIL: ${{ secrets.KINDLE_TARGET_EMAIL }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_DRIVE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_DRIVE_CREDENTIALS_JSON }}
         shell: pwsh
         run: |
           $requiredSecrets = [ordered]@{
@@ -51,11 +53,24 @@ jobs:
           `${KINDLE_APP_PASSWORD}    $env:KINDLE_APP_PASSWORD
           `${KINDLE_TARGET_EMAIL}    $env:KINDLE_TARGET_EMAIL
           "@
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          if (-not [string]::IsNullOrWhiteSpace($env:GOOGLE_DRIVE_FOLDER_ID)) {
+            if ([string]::IsNullOrWhiteSpace($env:GOOGLE_DRIVE_CREDENTIALS_JSON)) {
+              throw 'Set the GOOGLE_DRIVE_CREDENTIALS_JSON repository secret.'
+            }
+            $driveCredentialsPath = Join-Path $env:RUNNER_TEMP 'autobiblio-drive-credentials.json'
+            [System.IO.File]::WriteAllText($driveCredentialsPath, $env:GOOGLE_DRIVE_CREDENTIALS_JSON, $utf8)
+            $credentials += @"
+
+          `${GOOGLE_DRIVE_FOLDER_ID}    $env:GOOGLE_DRIVE_FOLDER_ID
+          `${GOOGLE_APPLICATION_CREDENTIALS}    %{RUNNER_TEMP}/autobiblio-drive-credentials.json
+          "@
+          }
           $credentialsPath = Join-Path $env:GITHUB_WORKSPACE 'credentials.resource'
           [System.IO.File]::WriteAllText(
             $credentialsPath,
             $credentials,
-            [System.Text.UTF8Encoding]::new($false)
+            $utf8
           )
       
        # Rebuild script from secrets

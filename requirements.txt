@@ -6,3 +6,5 @@ docling==2.150.0
 #google-genai==2.34.0   #Needed for article extract with LLM.
 #pydantic==2.14.2   #Needed for article extract with LLM.
 pypandoc==1.15
+google-api-python-client>=2,<3
+google-auth-oauthlib>=1,<2

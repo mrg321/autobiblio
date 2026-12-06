@@ -45,7 +45,8 @@ EPUB cover; text files without a matching PDF are converted without a cover.
 
 ## Prerequisites (Windows and Linux)
 
-- Python 3.14 installed.
+- Python 3.14 or newer installed. Python 3.15.2 dependency resolution has been
+  checked; the complete automation workflow is not yet validated on Python 3.15.
 - Node.js and npm installed and available on `PATH`.
 - Internet access for installing Python packages and downloading Chromium.
 
@@ -166,6 +167,13 @@ without executing the browser actions, run:
 .\.venv\Scripts\robot.exe --dryrun --output NONE --log NONE --report NONE .\book-loan.robot
 ```
 
+## Google Drive upload
+
+The Windows and Linux borrow workflows can upload the PDFs in
+`results/decrypted` to a Google Drive folder after returning the loan.
+See the [Google Drive setup guide](GOOGLE_DRIVE.md) for local OAuth setup,
+GitHub Actions secrets, and Google brand verification.
+
 ## Google Colab
 
 Open [book-loan-colab.ipynb](./book-loan-colab.ipynb) in Google Colab and run
@@ -181,7 +189,7 @@ outputs.
 
 The workflows can be started manually from the **Actions** tab or through
 GitHub's `workflow_dispatch` API. `book-borrow.yml` runs the complete borrow,
-conversion, and Kindle-send process on Windows;
+conversion, Kindle-send, and optional Google Drive upload process on Windows;
 `book-borrow-linux.yml` runs the equivalent Linux scripts on Ubuntu.
 `book-loan-linux.yml` and `book-return-linux.yml` are Linux variants of the
 book-loan and book-return workflows. Browser workflows run headlessly and
@@ -196,6 +204,9 @@ from those secrets; do not store credentials in the workflow or repository.
 The book-borrow workflow also requires `KINDLE_SENDER`,
 `KINDLE_APP_PASSWORD`, and `KINDLE_TARGET_EMAIL` secrets for its Kindle-send
 step. Separate multiple Kindle addresses in `KINDLE_TARGET_EMAIL` with commas.
+For Drive uploads, both book-borrow workflows add the configured folder ID and
+the temporary credentials JSON path to `credentials.resource`. See the
+[Google Drive setup guide](GOOGLE_DRIVE.md).
 
 These are live workflows: they can submit a loan or reservation, return
 available loans, and the book-borrow process can email EPUBs to Kindle. The

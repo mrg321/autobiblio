@@ -13,6 +13,7 @@ readonly SUITES=(
     text-to-epub.robot
     send-to-kindle.robot
     "$RETURN_SUITE"
+    upload-to-drive.robot
 )
 
 fail() {

@@ -1,11 +1,18 @@
 $ErrorActionPreference = 'Stop'
 
+$missingNodeTools = @('node', 'npm') | Where-Object {
+    -not (Get-Command $_ -ErrorAction SilentlyContinue)
+}
+if ($missingNodeTools.Count -gt 0) {
+    throw "Node.js and npm are required and must be available on PATH. Missing: $($missingNodeTools -join ', '). Install Node.js LTS from https://nodejs.org/en/download, reopen PowerShell, and run setup.ps1 again."
+}
+
 $pythonVersion = & python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
 if ($LASTEXITCODE -ne 0) {
-    throw "Python command failed. Install Python 3.14 and ensure 'python' is available on PATH."
+    throw "Python command failed. Install Python 3.14 or newer and ensure 'python' is available on PATH."
 }
-if ($pythonVersion -ne '3.14') {
-    throw "Python 3.14 is required, but 'python' resolved to Python $pythonVersion."
+if ([version]$pythonVersion -lt [version]'3.14') {
+    throw "Python 3.14 or newer is required, but 'python' resolved to Python $pythonVersion."
 }
 
 & python -m venv .venv
@@ -13,7 +20,13 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Failed to create the project virtual environment.'
 }
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) {
+    throw 'Failed to upgrade pip in the project virtual environment.'
+}
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) {
+    throw 'Failed to install project dependencies from requirements.txt.'
+}
 
 $pandocVersion = '3.9.0.2'
 $venvScripts = Join-Path $PSScriptRoot '.venv\Scripts'

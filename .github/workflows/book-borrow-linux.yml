@@ -25,6 +25,8 @@ jobs:
           KINDLE_SENDER: ${{ secrets.KINDLE_SENDER }}
           KINDLE_APP_PASSWORD: ${{ secrets.KINDLE_APP_PASSWORD }}
           KINDLE_TARGET_EMAIL: ${{ secrets.KINDLE_TARGET_EMAIL }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_DRIVE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_DRIVE_CREDENTIALS_JSON }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,6 +52,16 @@ jobs:
             "$KINDLE_APP_PASSWORD" \
             "$KINDLE_TARGET_EMAIL" \
             > credentials.resource
+
+          if [[ -n "$GOOGLE_DRIVE_FOLDER_ID" ]]; then
+            if [[ -z "$GOOGLE_DRIVE_CREDENTIALS_JSON" ]]; then
+              echo '::error::Set the GOOGLE_DRIVE_CREDENTIALS_JSON repository secret.'
+              exit 1
+            fi
+            printf '%s' "$GOOGLE_DRIVE_CREDENTIALS_JSON" > "$RUNNER_TEMP/autobiblio-drive-credentials.json"
+            printf '${GOOGLE_DRIVE_FOLDER_ID}    %s\n${GOOGLE_APPLICATION_CREDENTIALS}    %%{RUNNER_TEMP}/autobiblio-drive-credentials.json\n' \
+              "$GOOGLE_DRIVE_FOLDER_ID" >> credentials.resource
+          fi
 
       - name: Restore private Python script
         shell: bash

@@ -12,6 +12,7 @@ $suites = @(
     'text-to-epub.robot'
     'send-to-kindle.robot'
     $returnSuite
+    'upload-to-drive.robot'
 )
 
 if (-not (Test-Path -LiteralPath $robotExe -PathType Leaf)) {
